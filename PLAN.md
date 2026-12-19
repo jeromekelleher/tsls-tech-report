@@ -130,3 +130,14 @@ Keep paper.tex available for the user's parallel edits. Check upstream
 and coordinate manuscript integration before replacing placeholders.
 The pinned queue remains active with its own local aggregates. No new
 timing rows entered the paper at this checkpoint.
+
+### Formal properties • 19 December
+
+The user asked for Lean proofs of basic properties of the model and of
+the rank-limited approximation as part of the report. The code is in
+lean/ on bot branch `lean-model`, with a subsection and a table in
+Methods. All proofs build without `sorry` or extra axioms. The scope is
+the model only, with no claim about tsls. Not covered: the backward pass
+over phase histories, the phase decision between heterozygotes, and any
+error bound across observed sites. Next the user reviews the statements
+in the table.
