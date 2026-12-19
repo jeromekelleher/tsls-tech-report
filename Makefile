@@ -3,7 +3,7 @@ PYTHON := uv run --locked python
 NAMES := viterbi matching imputation phasing joint assays
 NAMES += $(notdir $(wildcard plot_data/rice*))
 FIGURES := $(addprefix figures/,$(addsuffix .pdf,$(NAMES)))
-.PHONY: figures test summarise check-canadian clean
+.PHONY: figures lean test summarise check-canadian clean
 
 figures/matching.pdf: plot_data/replays.csv
 figures/viterbi.pdf figures/imputation.pdf figures/rice.pdf figures/joint.pdf figures/phasing.pdf: plot_data/timings.csv plot_data/quality.csv
@@ -24,6 +24,9 @@ figures/%.pdf: src/plot.py pyproject.toml uv.lock $(wildcard plot_data/*/*.csv)
 
 test:
 	uv run --locked --extra legacy pytest -q
+
+lean:
+	cd lean && lake exe cache get ArgLS/Chain.lean && lake build
 
 summarise:
 	OPENBLAS_NUM_THREADS=1 uv run --locked --extra legacy python src/schedule.py --collect-only
