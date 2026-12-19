@@ -73,7 +73,20 @@ class TestSchedule:
             if job.name == "chr2-left-t24-all-masked/joint-tsls":
                 assert job.requires == ("chr2-left-t24-100000-masked/joint-score",)
             seen.add(job.name)
-        assert len(seen) == 446
+        assert len(seen) == 456
+
+    def test_sc2ts(self):
+        queries = {}
+        for job in schedule.ordered_jobs():
+            if job.args[:2] == ("viterbi", "sc2ts"):
+                condition = job.args[3], job.args[5]
+                start, count = map(int, (job.args[-3], job.args[-1]))
+                queries.setdefault(condition, []).extend(range(start, start + count))
+        assert set(queries) == {
+            ("wgs", "2"), ("wgs", "3"), ("wgs", "4"), ("recombinant", "4")
+        }
+        for indices in queries.values():
+            assert indices == list(range(100))
 
     def test_parallel_resume(self, tmp_path, monkeypatch):
 
@@ -149,3 +162,16 @@ class TestSchedule:
         (cache / f"{arm}-100000.trees").touch()
         assert schedule.memory_gib(job, "key") == 5
         assert schedule.memory_gib(job, "different") == 16
+
+    def test_pinned_limits(self):
+        for penalty, limit in [("2", 12), ("3", 28), ("4", 28)]:
+            job = schedule.replay("sc2ts", setting=penalty, start=3, stop=12)
+            assert schedule.memory_gib(job, "key") == limit
+        for arm, haploid, diploid in zip(
+            schedule.ARMS, (16, 20, 16, 16), (24, 40, 32, 32), strict=True
+        ):
+            for job in schedule.rice_window(arm, None):
+                if job.args[1] == "tsls":
+                    limit = haploid if "imputation" in job.args else diploid
+                    assert schedule.memory_gib(job, "key") == limit
+            assert schedule.memory_gib(schedule.replay(arm, "masked"), "key") == 48
